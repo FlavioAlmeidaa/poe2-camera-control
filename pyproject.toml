@@ -1,0 +1,24 @@
+[project]
+name = "poe-control"
+version = "0.1.0"
+description = "Controle virtual Xbox 360 por câmera e gestos para Path of Exile 2"
+readme = "README.md"
+authors = [
+    { name = "Flavio Aparecido", email = "flavioapbarbosaal@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "mediapipe>=1.3.0",
+    "numpy>=2.5.5",
+    "opencv-python>=5.1.0.95",
+    "pystray>=0.19.5",
+    "pyyaml>=6.0.4",
+    "vgamepad>=0.2.0",
+]
+
+[project.scripts]
+poe-control = "poe_control.main:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"

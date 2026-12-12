@@ -1,0 +1,15 @@
+# Ambiente Python e caches
+.venv/
+__pycache__/
+*.py[oc]
+build/
+dist/
+*.egg-info/
+
+# Logs e arquivos locais gerados por máquina
+poe_control.log
+*.log
+PoE Control.lnk
+
+# Modelo baixado automaticamente pelo Instalar.bat / primeira execução (~7.8 MB)
+models/*.task

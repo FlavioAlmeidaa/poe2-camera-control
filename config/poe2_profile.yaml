@@ -1,0 +1,138 @@
+# Perfil de controle virtual Xbox 360 para Path of Exile 2
+# Regra de ouro PoE 2: 1 gesto/movimento = 1 ação (botão) no jogo.
+
+camera:
+  index: 0
+  width: 640
+  height: 480
+  fps: 120
+  flip_horizontal: true
+
+overlay:
+  # Posição padrão: top-right, top-left, bottom-right, bottom-left ou fullscreen
+  position: "top-right"
+  width: 500
+  height: 390
+  margin: 16
+  alpha: 155           # Transparência da HUD (0 = invisível, 255 = opaco; ~155 = 60% visível)
+  click_through: true
+  custom_x: null       # Preenchido automaticamente ao mover a HUD com F5
+  custom_y: null
+
+# Bússola / seta giratória no centro da tela (em volta do personagem)
+center_compass:
+  enabled: true
+  radius: 95           # Raio de órbita das setas em pixels
+  offset_y: 0          # Ajuste fino vertical (+ desce, - sobe)
+  show_ring: true      # Mantém o anel gótico do PoE 2 visível em volta do personagem
+  alpha: 185           # Transparência da bússola (0 = invisível, 255 = opaco; ~185 = 72% visível)
+  show_aim_arrow: true # Mostra a seta vermelha para mira/habilidades (analógico direito)
+
+tracker:
+  model_path: "models/hand_landmarker.task"
+  infer_width: 320
+  infer_height: 240
+  min_detection_confidence: 0.5
+  min_presence_confidence: 0.4
+  min_tracking_confidence: 0.3
+
+debounce:
+  confirm_frames: 2
+  release_frames: 1
+
+# Configuração dos movimentos rápidos (MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT)
+motions:
+  window_seconds: 0.09
+  threshold: 0.10
+  cooldown_seconds: 0.25
+  pulse_duration_seconds: 0.10
+
+# Gesto de rezar (duas mãos juntas na vertical) -> abre/fecha Inventário
+pray:
+  max_distance: 0.13
+  hold_seconds: 0.35
+  cooldown_seconds: 1.2
+  open_button: "BACK"   # No PoE 2 Xbox, BACK (View) ou START abre o menu/inventário
+  close_button: "B"     # Fecha o inventário e volta ao combate
+
+sticks:
+  smoothing:
+    # Valores maiores = resposta mais instantânea (menos lag)
+    min_cutoff: 3.5
+    beta: 1.8
+  left:
+    default_center: [0.28, 0.58]
+    deadzone: 0.022
+    radius: 0.075
+  right:
+    default_center: [0.72, 0.58]
+    deadzone: 0.025
+    radius: 0.085
+
+# ==============================================================================
+# MODOS DE CONTROLE
+# ==============================================================================
+# Símbolos: FIST, OPEN_PALM, INDEX_UP, PEACE, THREE, ROCK, THUMB_UP, PINCH, OK, SHAKA
+# Movimentos: MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT
+# Botões Xbox: A, B, X, Y, LB, RB, LT, RT, BACK, START, L3, R3,
+#              DPAD_UP, DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT
+# ==============================================================================
+modes:
+  combat:
+    use_left_stick: true     # Mão esquerda anda (Analógico Esquerdo)
+    use_right_stick: true    # Mão direita mira (Analógico Direito)
+
+    # Símbolos estáticos em combate
+    left_hand:
+      FIST: "B"              # Dodge Roll (Esquiva)
+      PINCH: "DPAD_LEFT"     # Life Flask (Frasco de Vida)
+      PEACE: "DPAD_RIGHT"    # Mana Flask (Frasco de Mana)
+      THUMB_UP: "A"          # Interagir / Pegar Loot
+      SHAKA: "DPAD_DOWN"     # Hang Loose -> Mapa (D-Pad Baixo)
+
+    right_hand:
+      OK: "X"                # Gesto de OK (mergulhador) -> Skill Principal (X)
+      INDEX_UP: "A"          # Skill 1
+      PEACE: "Y"             # Skill 2
+      THREE: "RT"            # Skill 3
+      ROCK: "LT"             # Skill 4 / Buff
+      SHAKA: "DPAD_DOWN"     # Hang Loose -> Mapa (D-Pad Baixo)
+
+    # Movimentos rápidos em combate
+    left_motions:
+      MOVE_UP: "DPAD_LEFT"   # Levantar mão esquerda rápido -> Frasco de Vida
+      MOVE_DOWN: "DPAD_RIGHT" # Baixar mão esquerda rápido -> Frasco de Mana
+      MOVE_LEFT: "B"         # Puxar mão esquerda p/ fora -> Dodge Roll
+      MOVE_RIGHT: "B"        # Puxar mão esquerda p/ dentro -> Dodge Roll
+
+    right_motions:
+      MOVE_DOWN: "X"         # Golpe p/ baixo -> Skill Principal (X)
+      MOVE_UP: "Y"           # Golpe p/ cima -> Skill 2 (Y)
+      MOVE_LEFT: "A"         # Corte p/ esquerda -> Skill 1 (A)
+      MOVE_RIGHT: "RT"       # Corte p/ direita -> Skill 3 (RT)
+
+  inventory:
+    use_left_stick: false    # Desliga analógico livre p/ navegar slot por slot com precisão
+    use_right_stick: false
+
+    # Navegação pelos slots do inventário com movimentos da mão esquerda
+    left_motions:
+      MOVE_UP: "DPAD_UP"
+      MOVE_DOWN: "DPAD_DOWN"
+      MOVE_LEFT: "DPAD_LEFT"
+      MOVE_RIGHT: "DPAD_RIGHT"
+
+    # Trocar abas (Inventário / Equipamento / Skills / Passivas) deslizando a mão direita
+    right_motions:
+      MOVE_LEFT: "LB"        # Aba anterior
+      MOVE_RIGHT: "RB"       # Próxima aba
+      MOVE_UP: "DPAD_UP"
+      MOVE_DOWN: "DPAD_DOWN"
+
+    # Ações nos itens com símbolos da mão direita
+    left_hand: {}
+    right_hand:
+      PINCH: "A"             # Pegar / Equipar / Confirmar
+      OK: "X"                # Gesto de OK (mergulhador) -> Mover rápido / Usar (X)
+      PEACE: "Y"             # Ação secundária / Dropar / Comparar
+      THUMB_UP: "B"          # Voltar / Cancelar (joinha)
