@@ -391,14 +391,22 @@ def render_center_compass(
     show_aim_arrow: bool = True,
     *,
     visible: bool = True,
+    drag_mode: bool = False,
 ) -> np.ndarray:
     """Renderiza o anel gótico do PoE 2 e as setas giratórias do joystick sobre fundo transparente."""
-    if paused or not visible or snap.mode != "COMBAT":
+    if not drag_mode and (paused or not visible or snap.mode != "COMBAT"):
         return np.full((size, size, 3), TRANSPARENT_KEY_BGR, dtype=np.uint8)
 
-    canvas = _get_compass_base_canvas(size, radius, show_ring)
+    canvas = _get_compass_base_canvas(size, radius, show_ring or drag_mode)
     cx = size // 2
     cy = size // 2
+
+    if drag_mode:
+        # Mira central + moldura dourada para alinhar exatamente sobre o personagem no modo janela
+        cv2.rectangle(canvas, (2, 2), (size - 3, size - 3), POE_GOLD, 2, cv2.LINE_8)
+        cv2.drawMarker(canvas, (cx, cy), POE_AMBER, cv2.MARKER_CROSS, 24, 2, cv2.LINE_8)
+        _put_outlined_text(canvas, "ARRASTE (F5)", (cx - 56, 24), 0.50, POE_AMBER, thickness=2)
+        return canvas
 
     lx, ly = snap.left_stick
     l_mag = math.hypot(lx, ly)

@@ -16,8 +16,8 @@ overlay:
   margin: 16
   alpha: 155           # Transparência da HUD (0 = invisível, 255 = opaco; ~155 = 60% visível)
   click_through: true
-  custom_x: null       # Preenchido automaticamente ao mover a HUD com F5
-  custom_y: null
+  custom_x: 1611
+  custom_y: 1
 
 # Bússola / seta giratória no centro da tela (em volta do personagem)
 center_compass:
@@ -27,6 +27,8 @@ center_compass:
   show_ring: true      # Mantém o anel gótico do PoE 2 visível em volta do personagem
   alpha: 185           # Transparência da bússola (0 = invisível, 255 = opaco; ~185 = 72% visível)
   show_aim_arrow: true # Mostra a seta vermelha para mira/habilidades (analógico direito)
+  custom_x: 1034
+  custom_y: 575
 
 tracker:
   model_path: "models/hand_landmarker.task"

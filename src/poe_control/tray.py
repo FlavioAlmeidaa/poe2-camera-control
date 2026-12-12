@@ -7,11 +7,22 @@ import queue
 import subprocess
 import sys
 import threading
+import webbrowser
 from pathlib import Path
 from typing import Callable
 
 from PIL import Image, ImageDraw
 import pystray
+
+AUTHOR_NAME = "Flavio Aparecido"
+AUTHOR_LINKS: tuple[tuple[str, str], ...] = (
+    ("X / Twitter (@sum1000o)", "https://x.com/sum1000o"),
+    ("GitHub (FlavioAlmeidaa)", "https://github.com/FlavioAlmeidaa"),
+    ("LinkedIn (Flavio Aparecido)", "https://www.linkedin.com/in/flavio-aparecido-a4a3b2208/"),
+)
+OTHER_PROJECTS_LINKS: tuple[tuple[str, str], ...] = (
+    ("PoE.cafe (poe.cafe)", "https://poe.cafe"),
+)
 
 
 def project_root() -> Path:
@@ -171,9 +182,35 @@ class TrayController:
     def _on_quit(self, _icon, _item) -> None:
         self.actions.put("quit")
 
+    @staticmethod
+    def _make_url_handler(url: str):
+        def _open(_icon, _item) -> None:
+            try:
+                webbrowser.open(url)
+            except Exception as exc:
+                print(f"[TRAY] Erro ao abrir link {url}: {exc}")
+
+        return _open
+
     def start(self) -> None:
         if self._icon is not None:
             return
+
+        about_menu = pystray.Menu(
+            pystray.MenuItem(f"Criado por {AUTHOR_NAME}", lambda _i, _m: None, enabled=False),
+            pystray.Menu.SEPARATOR,
+            *[
+                pystray.MenuItem(label, self._make_url_handler(url))
+                for label, url in AUTHOR_LINKS
+            ],
+        )
+
+        other_projects_menu = pystray.Menu(
+            *[
+                pystray.MenuItem(label, self._make_url_handler(url))
+                for label, url in OTHER_PROJECTS_LINKS
+            ],
+        )
 
         menu = pystray.Menu(
             pystray.MenuItem(
@@ -203,6 +240,8 @@ class TrayController:
                 self._on_toggle_startup,
                 checked=lambda _item: is_startup_enabled(),
             ),
+            pystray.MenuItem("Sobre o Autor", about_menu),
+            pystray.MenuItem("Outros Projetos", other_projects_menu),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Sair (F10)", self._on_quit),
         )

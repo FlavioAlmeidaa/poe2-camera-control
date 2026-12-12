@@ -58,18 +58,27 @@ def load_config(config_path: Path) -> dict:
         return yaml.safe_load(fh)
 
 
-def save_overlay_position(config_path: Path, x: int, y: int) -> None:
-    """Salva custom_x e custom_y no YAML preservando os comentários originais."""
+def save_section_position(config_path: Path, section: str, x: int, y: int) -> None:
+    """Salva custom_x e custom_y dentro de uma seção específica do YAML preservando comentários."""
     try:
-        text = config_path.read_text(encoding="utf-8")
-        if re.search(r"^\s*custom_x:", text, flags=re.MULTILINE):
-            text = re.sub(r"^(\s*custom_x:).*$", rf"\1 {int(x)}", text, count=1, flags=re.MULTILINE)
-        if re.search(r"^\s*custom_y:", text, flags=re.MULTILINE):
-            text = re.sub(r"^(\s*custom_y:).*$", rf"\1 {int(y)}", text, count=1, flags=re.MULTILINE)
-        config_path.write_text(text, encoding="utf-8")
-        print(f"[HUD] Posição salva em {config_path.name}: ({x}, {y})")
+        lines = config_path.read_text(encoding="utf-8").splitlines(keepends=True)
+        in_section = False
+        for i, line in enumerate(lines):
+            stripped = line.strip()
+            if stripped.startswith(f"{section}:") and not line.startswith(" "):
+                in_section = True
+                continue
+            if in_section and stripped and not line.startswith(" ") and not stripped.startswith("#"):
+                in_section = False
+            if in_section:
+                if re.match(r"^\s*custom_x:", line):
+                    lines[i] = re.sub(r"^(\s*custom_x:).*$", rf"\1 {int(x)}", line.rstrip("\r\n")) + "\n"
+                elif re.match(r"^\s*custom_y:", line):
+                    lines[i] = re.sub(r"^(\s*custom_y:).*$", rf"\1 {int(y)}", line.rstrip("\r\n")) + "\n"
+        config_path.write_text("".join(lines), encoding="utf-8")
+        print(f"[HUD] Posição de '{section}' salva em {config_path.name}: ({x}, {y})")
     except Exception as exc:
-        print(f"[HUD] Não foi possível salvar posição no YAML: {exc}")
+        print(f"[HUD] Não foi possível salvar posição de '{section}' no YAML: {exc}")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -212,6 +221,9 @@ def main(argv: list[str] | None = None) -> int:
     compass_size = (compass_radius + 64) * 2
     compass_x = (sw - compass_size) // 2
     compass_y = (sh - compass_size) // 2 + compass_offset_y
+    if compass_cfg.get("custom_x") is not None and compass_cfg.get("custom_y") is not None:
+        compass_x = max(0, min(int(compass_cfg["custom_x"]), max(0, sw - compass_size)))
+        compass_y = max(0, min(int(compass_cfg["custom_y"]), max(0, sh - compass_size)))
 
     tracker_cfg = config.get("tracker", {})
     model_path = Path(tracker_cfg.get("model_path", "models/hand_landmarker.task"))
@@ -243,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     paused = bool(args.start_paused)
     hud_phase = 1  # 1=Tudo, 2=Só Bússola, 3=Só Mãos+FPS, 4=Nada
     drag_mode = False
-    is_dragging = False
+    drag_target: str | None = None  # "hud" ou "compass"
     drag_mouse_start = (0, 0)
     drag_win_start = (ov_x, ov_y)
 
@@ -372,10 +384,10 @@ def main(argv: list[str] | None = None) -> int:
                     hud_phase = (hud_phase % 4) + 1
                     print(f"[HUD] Fase alterada para: {HUD_PHASE_NAMES[hud_phase]}")
 
-                # F5 -> Ativa/desativa modo mover HUD livremente e salva posição ao travar
+                # F5 -> Ativa/desativa modo mover HUD + Bússola livremente e salva posições ao travar
                 if use_transparent_overlay and (toggle_drag_requested or hotkeys.is_just_pressed(VK_F5)):
                     drag_mode = not drag_mode
-                    is_dragging = False
+                    drag_target = None
                     if drag_mode:
                         apply_transparent_overlay_style(
                             window_name=window_name,
@@ -386,7 +398,17 @@ def main(argv: list[str] | None = None) -> int:
                             click_through=False,
                             alpha=225,
                         )
-                        print("[HUD] MODO MOVER ATIVO: clique e arraste a HUD. Aperte F5 para travar.")
+                        if use_compass:
+                            apply_transparent_overlay_style(
+                                window_name=compass_window_name,
+                                x=compass_x,
+                                y=compass_y,
+                                width=compass_size,
+                                height=compass_size,
+                                click_through=False,
+                                alpha=225,
+                            )
+                        print("[HUD] MODO MOVER ATIVO: arraste a HUD ou a Bússola. Aperte F5 para travar.")
                     else:
                         apply_transparent_overlay_style(
                             window_name=window_name,
@@ -397,23 +419,46 @@ def main(argv: list[str] | None = None) -> int:
                             click_through=click_through,
                             alpha=ov_alpha,
                         )
-                        save_overlay_position(args.config, ov_x, ov_y)
+                        save_section_position(args.config, "overlay", ov_x, ov_y)
+                        if use_compass:
+                            apply_transparent_overlay_style(
+                                window_name=compass_window_name,
+                                x=compass_x,
+                                y=compass_y,
+                                width=compass_size,
+                                height=compass_size,
+                                click_through=True,
+                                alpha=compass_alpha,
+                            )
+                            save_section_position(args.config, "center_compass", compass_x, compass_y)
 
-                # Arraste livre com botão esquerdo do mouse enquanto drag_mode estiver ativo
+                # Arraste livre com botão esquerdo do mouse (HUD ou Bússola) enquanto drag_mode estiver ativo
                 if drag_mode and use_transparent_overlay:
                     lbtn = is_key_down(VK_LBUTTON)
                     mx, my = get_cursor_pos()
-                    if lbtn and not is_dragging:
-                        if ov_x <= mx <= ov_x + ov_w and ov_y <= my <= ov_y + ov_h:
-                            is_dragging = True
+                    if lbtn and drag_target is None:
+                        if (
+                            use_compass
+                            and compass_x <= mx <= compass_x + compass_size
+                            and compass_y <= my <= compass_y + compass_size
+                        ):
+                            drag_target = "compass"
+                            drag_mouse_start = (mx, my)
+                            drag_win_start = (compass_x, compass_y)
+                        elif ov_x <= mx <= ov_x + ov_w and ov_y <= my <= ov_y + ov_h:
+                            drag_target = "hud"
                             drag_mouse_start = (mx, my)
                             drag_win_start = (ov_x, ov_y)
-                    elif lbtn and is_dragging:
+                    elif lbtn and drag_target == "compass":
+                        compass_x = drag_win_start[0] + (mx - drag_mouse_start[0])
+                        compass_y = drag_win_start[1] + (my - drag_mouse_start[1])
+                        keep_window_topmost(compass_window_name, compass_x, compass_y, compass_size, compass_size)
+                    elif lbtn and drag_target == "hud":
                         ov_x = drag_win_start[0] + (mx - drag_mouse_start[0])
                         ov_y = drag_win_start[1] + (my - drag_mouse_start[1])
                         keep_window_topmost(window_name, ov_x, ov_y, ov_w, ov_h)
-                    elif not lbtn and is_dragging:
-                        is_dragging = False
+                    elif not lbtn and drag_target is not None:
+                        drag_target = None
 
                 if hotkeys.is_just_pressed(VK_F7):
                     new_mode = engine.toggle_mode_silent()
@@ -443,7 +488,7 @@ def main(argv: list[str] | None = None) -> int:
                     controller.apply(snap)
 
                 show_hud = (hud_phase in (1, 3) and not paused) or drag_mode
-                show_compass = hud_phase in (1, 2) and not paused and snap.mode == "COMBAT"
+                show_compass = (hud_phase in (1, 2) and not paused and snap.mode == "COMBAT") or drag_mode
 
                 if use_transparent_overlay:
                     if not overlay_styled or show_hud:
@@ -480,6 +525,7 @@ def main(argv: list[str] | None = None) -> int:
                         show_ring=compass_show_ring,
                         show_aim_arrow=compass_show_aim,
                         visible=True,
+                        drag_mode=drag_mode,
                     )
                     cv2.imshow(compass_window_name, compass_img)
 

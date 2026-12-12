@@ -113,6 +113,16 @@ uv run poe-control --camera-view
 uv run poe-control --dry-run
 ```
 
+## Sobre o Autor
+
+Criado por **Flavio Aparecido**:
+- **X (Twitter):** https://x.com/sum1000o
+- **GitHub:** https://github.com/FlavioAlmeidaa
+- **LinkedIn:** https://www.linkedin.com/in/flavio-aparecido-a4a3b2208/
+
+### Outros Projetos
+- **PoE.cafe:** https://poe.cafe
+
 ## Licença
 
 Distribuído sob a licença [MIT](LICENSE).
